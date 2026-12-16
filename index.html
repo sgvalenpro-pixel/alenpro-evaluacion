@@ -202,9 +202,6 @@ table.reg td{padding:6px 8px;border:1px solid #ddd;vertical-align:top}
 
   <div class="card">
     <div class="card-title">6 · Evaluaciones guardadas</div>
-    <div class="row-btns" style="margin-bottom:12px">
-      <button class="btn-sec" id="btnBorrarTodos" style="color:#c62828;border-color:#c62828">🗑 Borrar todos los registros</button>
-    </div>
     <div class="tbl-wrap" id="regWrap"><p class="nota">Aún no se han guardado evaluaciones en este equipo.</p></div>
     <div class="row-btns">
       <button class="btn-sec" id="btnCsv">Exportar CSV (histórico)</button>
@@ -557,13 +554,8 @@ async function eliminarReg(ts){
   const r=JSON.parse(localStorage.getItem("eval_reg")||"[]").filter(x=>String(x.ts)!==String(ts));
   localStorage.setItem("eval_reg",JSON.stringify(r));
 }
-async function borrarTodosRegistros(){
-  if(modo==="online"){
-    try{ await fbDB.remove(fbDB.ref(fbDB.db,FB_NODE)); }catch(err){}
-  }
-  localStorage.removeItem("eval_reg");
-  await pintarReg();
-}
+// Se retiró "Borrar todos los registros": con un clic borraba el histórico completo de evaluaciones en Firebase.
+// Las evaluaciones se siguen borrando una por una.
 async function cargarHistorico(){
   if(modo!=="online") return JSON.parse(localStorage.getItem("eval_reg")||"[]");
   try{
@@ -665,18 +657,14 @@ function setupAuth(){
 window.addEventListener("DOMContentLoaded",async()=>{
   EMP=EMP_SEED.map(e=>({...e,activo:true}));
   llenarEmp();pintarSecciones();recalc();renderEmpAdmin();
-  $("fechaEval").value=new Date().toISOString().slice(0,10);
+  // Fecha de hoy en hora de Colombia (UTC-5). toISOString() usa UTC y después de las 7 p. m. daba la fecha de mañana.
+  $("fechaEval").value=new Date(Date.now()-5*3600*1000).toISOString().slice(0,10);
   $("empSel").addEventListener("change",pintarEmp);
   $("btnGen").addEventListener("click",onConfirmar);
   $("btnConfirmar").addEventListener("click",onConfirmar);
   $("btnLimpiar").addEventListener("click",()=>{if(confirm("¿Limpiar el formulario? Se borrarán el empleado, las calificaciones y los textos no confirmados (no afecta lo ya guardado).")) limpiarFormulario();});
   $("btnCsv").addEventListener("click",exportCSV);
   $("btnClr").addEventListener("click",async()=>{if(confirm("¿Borrar SOLO el respaldo local de este navegador? (El histórico de Firebase no se toca)")){localStorage.removeItem("eval_reg");await pintarReg();}});
-  $("btnBorrarTodos").addEventListener("click",async()=>{
-    if(!confirm("¿Borrar TODOS los registros del histórico de evaluaciones? Esta acción eliminará el historial completo."))return;
-    if(!confirm("¿Estás seguro? Esta acción no se puede deshacer."))return;
-    await borrarTodosRegistros();
-  });
   $("btnEmpGuardar").addEventListener("click",empGuardar);
   $("btnEmpCancelar").addEventListener("click",empFormReset);
   $("efBuscar").addEventListener("input",renderEmpAdmin);
